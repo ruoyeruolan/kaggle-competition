@@ -15,7 +15,7 @@ Solver code for the Kaggle competition **Santa 2026 – The Elf Calculator** (ht
 
 ## Environment and commands
 
-The Python venv lives one level up, shared by competition projects: `/home/ryrl/projects/competition/.venv` (Python 3.12, prompt name `competition`). It has sympy, numpy, gmpy2, numba and the `kaggle` CLI. Run commands from the repo root and use `-I` (isolated mode):
+Run `uv sync --locked` from the repository root to prepare the shared Python environment, then change into `santa-2026/`. Run the following commands there using isolated mode (`-I`).
 
 ```bash
 PY=../.venv/bin/python

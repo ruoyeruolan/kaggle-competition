@@ -14,6 +14,7 @@
 ```bash
 git clone https://github.com/ruoyeruolan/kaggle-competition.git
 cd kaggle-competition
+uv sync --locked
 ```
 
 ### Santa 2026 · 验证已有解答
@@ -21,10 +22,8 @@ cd kaggle-competition
 将比赛压缩包解压到 `santa-2026/data/raw/`，确保其中包含 `puzzles.csv`。从仓库根目录运行以下命令，无需编译 Rust。
 
 ```bash
-uv venv --python 3.12.14 .venv
-uv pip sync --python .venv/bin/python requirements.lock
 cd santa-2026
-../.venv/bin/python -I src/validate.py data/raw/puzzles.csv subs/best.csv
+uv run --locked python -I src/validate.py data/raw/puzzles.csv subs/best.csv
 ```
 
 预期输出为 `VALID score 144155`。要生成新的解答，可从 [Python 贪心基线](santa-2026/src/greedy.py) 开始，再用 [合并脚本](santa-2026/src/merge_best.py) 逐题选出最短的有效程序。批量求解需要设置内存限制，详见[运行与编译说明](santa-2026/CLAUDE.md#environment-and-commands)。
@@ -35,25 +34,18 @@ cd santa-2026
 
 ```bash
 cd novartis-breast-cancer
-uv venv --python 3.12.14 .venv
-uv pip sync --python .venv/bin/python requirements.lock
-.venv/bin/python train.py
-.venv/bin/python check.py
+uv run --locked python train.py
+uv run --locked python check.py
 ```
 
 模型使用治疗第 99 天及以前的记录预测后续进展风险。检查脚本会验证特征、评分逻辑和提交文件。正式提交需在 Kaggle 运行 Notebook。可在[版本归档](novartis-breast-cancer/versions/)中对比 V1 至 V4 的方案与验证结果。
 
 ## Python 环境与版本管理
 
-四个环境均使用 Python 3.12.14。锁文件由 `uv pip freeze` 导出，包含直接依赖和间接依赖的精确版本。各环境独立安装，尤其是 V4 和 TabPFN 使用不同的 NumPy 与 scikit-learn 版本。
+Santa 2026 和 Novartis V3 共用仓库根目录的 `.venv`。首次运行 `uv sync --locked` 时，uv 根据 [.python-version](.python-version) 选择 Python 3.12.14，按 [uv.lock](uv.lock) 安装依赖。在任一任务目录中使用 `uv run --locked python`，uv 会向上查找仓库的 [pyproject.toml](pyproject.toml)。编辑器也请选用仓库根目录的 `.venv/bin/python`。
 
-| 用途 | 环境路径 | 锁文件 |
-| --- | --- | --- |
-| Santa 2026 与 Kaggle CLI | `.venv` | [requirements.lock](requirements.lock) |
-| Novartis 当前基准 V3 | `novartis-breast-cancer/.venv` | [requirements.lock](novartis-breast-cancer/requirements.lock) |
-| Novartis V4 生存分析 | `novartis-breast-cancer/versions/V4/.venv` | [requirements.lock](novartis-breast-cancer/versions/V4/requirements.lock) |
-| V4 可选 TabPFN 实验，含 CUDA 依赖 | `novartis-breast-cancer/versions/V4/.venv/tab` | [tab-requirements.lock](novartis-breast-cancer/versions/V4/tab-requirements.lock) |
+在仓库根目录用 `uv add 包名` 添加依赖，用 `uv remove 包名` 移除依赖。将 `pyproject.toml` 和 `uv.lock` 一起提交。拉取其他人的更新后，执行 `uv sync --locked` 同步环境。
 
-更新依赖后，在对应目录执行 `uv pip check --python .venv/bin/python`，再用 `uv pip freeze --python .venv/bin/python > requirements.lock` 更新快照并提交差异。TabPFN 使用 `.venv/tab/bin/python` 和 `tab-requirements.lock`。
+[Novartis V4](novartis-breast-cancer/versions/V4/README.md#本地复现) 是历史实验。V3 使用 scikit-learn 1.10.0，V4 的生存森林依赖 1.9.1，可选 TabPFN 实验使用 1.6.1。复现 V4 时请在 `novartis-breast-cancer/` 下按归档说明创建隔离环境，避免覆盖共享环境。
 
 仓库不包含原始比赛数据、虚拟环境、构建产物、Novartis 的 `outputs/` 或 V4 离线依赖包。部分历史文档与校验清单引用了这些本地文件。

@@ -14,16 +14,16 @@
 
 ## 本地复现
 
-项目已有环境时，直接运行最后两条命令。全新环境使用 Python 3.12，比赛文件解压在 data/ 下。
+本任务与 Santa 2026 共用仓库根目录的 Python 3.12.14 环境。将比赛文件解压到 `novartis-breast-cancer/data/`，从仓库根目录运行以下命令。
 
 ```bash
-uv venv --python 3.12
-uv pip install -r requirements.txt
-.venv/bin/python train.py
-.venv/bin/python check.py
+uv sync --locked
+cd novartis-breast-cancer
+uv run --locked python train.py
+uv run --locked python check.py
 ```
 
-修改 train.py 后运行 `.venv/bin/python notebook.py` 同步生成 Notebook。check.py 会验证样本和预测格式、评分边界条件及模型重载结果。若环境已安装 lifelines，还会逐项核对 C-index。
+修改 train.py 后运行 `uv run --locked python notebook.py` 同步生成 Notebook。check.py 会验证样本和预测格式、评分边界条件及模型重载结果。共享环境已安装 lifelines，检查脚本会逐项核对 C-index。
 
 ## 方法与结果
 
