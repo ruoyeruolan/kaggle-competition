@@ -1,0 +1,34 @@
+[{"stream_name":"stderr","time":9.574971619,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.57504123,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.575048067,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.57505267,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":10.385439994,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":10.385490382,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":10.385495539,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":10.3854995,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":17.417658923,"data":"Training: (1146, 424) Test: (6, 424)\n"}
+,{"stream_name":"stdout","time":18.334396908,"data":"42 0 {'clinical': 0.6474, 'wide': 0.6245, 'compact': 0.6308, 'blend': 0.6458}\n"}
+,{"stream_name":"stdout","time":19.283065978,"data":"42 1 {'clinical': 0.6091, 'wide': 0.6095, 'compact': 0.6037, 'blend': 0.6127}\n"}
+,{"stream_name":"stdout","time":20.322663457,"data":"42 2 {'clinical': 0.6826, 'wide': 0.6624, 'compact': 0.6766, 'blend': 0.6902}\n"}
+,{"stream_name":"stdout","time":21.227288269,"data":"42 3 {'clinical': 0.6262, 'wide': 0.6149, 'compact': 0.6186, 'blend': 0.628}\n"}
+,{"stream_name":"stdout","time":22.16732103,"data":"42 4 {'clinical': 0.6283, 'wide': 0.6268, 'compact': 0.6305, 'blend': 0.6383}\n"}
+,{"stream_name":"stdout","time":23.123307876,"data":"137 0 {'clinical': 0.6354, 'wide': 0.6235, 'compact': 0.6318, 'blend': 0.6366}\n"}
+,{"stream_name":"stdout","time":24.025437445,"data":"137 1 {'clinical': 0.6881, 'wide': 0.6624, 'compact': 0.684, 'blend': 0.6932}\n"}
+,{"stream_name":"stdout","time":24.978629487,"data":"137 2 {'clinical': 0.6112, 'wide': 0.5987, 'compact': 0.6044, 'blend': 0.6138}\n"}
+,{"stream_name":"stdout","time":25.883872109,"data":"137 3 {'clinical': 0.6626, 'wide': 0.643, 'compact': 0.6492, 'blend': 0.6662}\n"}
+,{"stream_name":"stdout","time":26.969914742,"data":"137 4 {'clinical': 0.6318, 'wide': 0.6224, 'compact': 0.6202, 'blend': 0.6346}\n"}
+,{"stream_name":"stdout","time":27.876494153,"data":"2027 0 {'clinical': 0.6746, 'wide': 0.651, 'compact': 0.6522, 'blend': 0.675}\n"}
+,{"stream_name":"stdout","time":28.79118237,"data":"2027 1 {'clinical': 0.6281, 'wide': 0.61, 'compact': 0.5923, 'blend': 0.6189}\n"}
+,{"stream_name":"stdout","time":29.717277308,"data":"2027 2 {'clinical': 0.6489, 'wide': 0.6437, 'compact': 0.655, 'blend': 0.6629}\n"}
+,{"stream_name":"stdout","time":30.658308984,"data":"2027 3 {'clinical': 0.6027, 'wide': 0.5957, 'compact': 0.5942, 'blend': 0.6021}\n"}
+,{"stream_name":"stdout","time":31.613610648,"data":"2027 4 {'clinical': 0.6653, 'wide': 0.6574, 'compact': 0.6704, 'blend': 0.6745}\n"}
+,{"stream_name":"stdout","time":31.753667757,"data":"Pooled OOF: {'clinical': 0.64451, 'wide': 0.63263, 'compact': 0.63969, 'blend': 0.64817}\n"}
+,{"stream_name":"stderr","time":35.736514641,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":35.736553173,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":35.931853626,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":35.931901871,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":37.017550388,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":37.112559295,"data":"[NbConvertApp] Writing 19960 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":40.614072954,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":41.347428931,"data":"[NbConvertApp] Writing 344662 bytes to __results__.html\n"}
+]

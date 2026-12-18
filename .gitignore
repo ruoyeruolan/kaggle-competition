@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+.env.*
+/santa-2026/build/
+/santa-2026/data/
+/santa-2026/rust/**/target/
+/novartis-breast-cancer/versions/V4/v4_offline.zip

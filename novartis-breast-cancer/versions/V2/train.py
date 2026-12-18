@@ -1,0 +1,354 @@
+"""Day-99 progression risk. Run from the project root or as a Kaggle cell."""
+
+from pathlib import Path
+import numpy as np
+import pandas as pd
+from scipy.optimize import minimize
+from scipy.special import expit
+from sklearn.model_selection import StratifiedKFold
+from threadpoolctl import threadpool_limits
+from catboost import CatBoostRegressor
+import joblib
+
+ID = "USUBJID"
+SEEDS = [42, 137, 2027]
+
+
+def read(root, name):
+    return pd.read_csv(root / (name + ".csv"), dtype={ID: str})
+
+
+# %%
+def features(root, split):
+    base = read(root, split).set_index(ID)
+    assert base.index.is_unique
+    x = base.drop(
+        columns=["STUDYTYPE", "PROGRESS", "PROGRESSDAY"], errors="ignore"
+    ).astype(float)
+    codes = x.filter(regex="^(SAE|CTC|MH|CM).*_").columns
+    x[codes] = x[codes].fillna(0)
+    x = x.copy()
+    x["sites"] = x.filter(regex="^METALOC").sum(axis=1)
+    x["de_novo"] = x.STAGEINIT.eq(8).astype(float)
+    x["diagnosis_years"] = -x.STAGEINITDAY / 365.25
+    x["recent_recurrence"] = (
+        x.STAGEINIT.lt(8) & x.diagnosis_years.between(0, 2)
+    ).astype(float)
+    x["HISTGRAD"] = x.HISTGRAD.replace(99, np.nan)
+    x["AEACNRIB"] = x.AEACNRIB.fillna(0)
+    x["grade3"] = x.HISTGRAD.ge(3).astype(float)
+    parts = [x]
+    for table, day in [
+        ("VS", "VSTESTDAY"),
+        ("ECOG", "ECOGDAY"),
+        ("ECG", "ECGDAY"),
+        ("QS1", "QSDAY"),
+        ("QS2", "QSDAY"),
+    ]:
+        d = read(root, split + "/" + table).drop(
+            columns=["QRSINTERV", "PRINTERV"], errors="ignore"
+        )
+        d = d.set_index(ID).astype(float)
+        d = d.loc[d[day] <= 99].sort_values(day, kind="stable")
+        g = d.groupby(level=0)
+        v = g[list(d.columns.drop(day))]
+        first, last = v.first(), v.last()
+        delta = (last - first).where(v.count() >= 2)
+        parts.extend(
+            [
+                first.add_suffix("_first"),
+                last.add_suffix("_last"),
+                v.mean().add_suffix("_mean"),
+                delta.add_suffix("_delta"),
+                g[day].agg(["min", "max", "size"]).add_prefix(table + "_day_"),
+            ]
+        )
+        if table == "VS":
+            parts.extend(
+                [
+                    (last.WEIGHT / (last.HEIGHT / 100) ** 2).rename("BMI"),
+                    (delta.WEIGHT / first.WEIGHT).rename("weight_change"),
+                ]
+            )
+        if table == "ECOG":
+            parts.append(v.max().add_suffix("_worst"))
+    for table in ["PriorMED", "PriorRAD", "PriorSUR"]:
+        d = read(root, split + "/" + table).set_index(ID).astype(float)
+        dates = d.filter(regex="DAY$")
+        if dates.gt(99).any().any():
+            raise ValueError("Unexpected post-landmark history")
+        parts.append(dates.groupby(level=0).max().add_suffix("_latest"))
+        counts = d.groupby(level=0).size().rename(table)
+        cats = (
+            pd.get_dummies(
+                d.drop(columns=dates.columns).astype("Int64").astype("string"),
+                dtype=float,
+            )
+            .groupby(level=0)
+            .sum()
+        )
+        parts.append(pd.concat([counts.to_frame(), cats], axis=1).reindex(x.index, fill_value=0))
+    f = pd.concat(parts, axis=1).loc[x.index].replace([np.inf, -np.inf], np.nan)
+    f["health"] = (
+        f.SCORE1_last + f.SCORE2_last - f.SCORE3_last - f.SCORE4_last + f.SCORE5_last
+    ) / 5
+    # Recency conditional on prior treatment, with no-history encoded as zero.
+    for col in [
+        "SURGERYDAY_latest",
+        "PTMEDSTARTDAY_latest",
+        "PTMEDENDDAY_latest",
+        "RADIOENDDAY_latest",
+    ]:
+        years = (-f[col] / 365.25).clip(lower=0)
+        f[col + "_recent"] = np.exp(-years / 4).fillna(0)
+    f["relapse"] = (1 - f.de_novo) * np.exp(-f.diagnosis_years.clip(lower=0) / 5)
+    f["any_prior"] = (
+        f[["PriorMED", "PriorRAD", "PriorSUR"]].gt(0).any(axis=1).astype(float)
+    )
+    f["prior_recent"] = f.filter(regex="_recent$").max(axis=1)
+    f["single_site"] = f.sites.eq(1).astype(float)
+    f["non_metastatic"] = f.STAGEBSL.lt(8).astype(float)
+    f["pulse"] = f[["HRTRATE_mean", "EGHEARTRAT_mean"]].mean(axis=1)
+    f["qol_initial"] = (
+        f.SCORE1_first
+        + f.SCORE2_first
+        - f.SCORE3_first
+        - f.SCORE4_first
+        + f.SCORE5_first
+    ) / 5
+    # Alternative summary independent of visit counts and coding dictionaries.
+    for visit in ["first", "last"]:
+        values = f[[f"SCORE{i}_{visit}" for i in range(1, 6)]]
+        f["quality_" + visit] = (
+            (values * [1, 1, -1, -1, 1]).mean(axis=1).where(values.count(axis=1) >= 2)
+        )
+    f["progression_history"] = (
+        f.reindex(columns=["PTMEDREAS_1", "PTMEDBRESP_4"], fill_value=0)
+        .max(axis=1)
+        .clip(upper=1)
+    )
+    f["med_exposure"] = f.PriorMED.clip(upper=3)
+    f["initial_stage"] = f.STAGEINIT.mask(f.STAGEINIT == 8)
+    f["recent_surgery"] = f.SURGERYDAY_latest_recent
+    f["prior_timing"] = f.PTMEDSTARTDAY_latest_recent
+    f["recent_radiation"] = f.RADIOENDDAY_latest_recent
+    return base, f
+
+
+# %%
+CORE = """AGEGROUP MENOSTAT STAGEINIT de_novo diagnosis_years recent_recurrence LOC
+sites METALOC1 METALOC2 METALOC3 METALOC4 METALOC5 METALOC6 HISTGRAD
+RECSTATUS1 RECSTATUS2 RECSTATUS3 THERAPY1 THERAPY2 THERAPY3 AEACNRIB
+SAECOUNT CTCCOUNT MHCOUNT CMCOUNT PriorMED PriorRAD PriorSUR PTMEDREAS_1
+PTMEDSET_3 PTMEDENDDAY_latest ECOG_mean ECOG_last ECOG_delta HRTRATE_mean
+EGHEARTRAT_mean BMI weight_change WEIGHT_last SCORE1_last SCORE2_last SCORE3_last
+SCORE4_last SCORE5_last health SCORE1_delta SCORE2_delta SCORE3_delta""".split()
+
+
+CLINICAL = """AGEGROUP MENOSTAT STAGEINIT de_novo relapse non_metastatic META
+sites METALOC1 METALOC2 METALOC3 METALOC4 METALOC5 METALOC6 HISTGRAD
+RECSTATUS1 RECSTATUS2 RECSTATUS3 THERAPY1 THERAPY3 AEACNRIB
+SAECOUNT CTCCOUNT MHCOUNT CMCOUNT PriorMED PriorRAD PriorSUR PTMEDREAS_1
+PTMEDSET_3 ECOG_mean ECOG_last ECOG_delta ECOG_worst pulse BMI weight_change
+qol_initial health SURGERYDAY_latest_recent PTMEDSTARTDAY_latest_recent
+PTMEDENDDAY_latest_recent RADIOENDDAY_latest_recent prior_recent""".split()
+
+
+STABLE = """AGEGROUP MENOSTAT initial_stage de_novo relapse non_metastatic META
+sites METALOC1 METALOC2 METALOC3 METALOC4 METALOC5 METALOC6 HISTGRAD
+RECSTATUS2 THERAPY1 med_exposure progression_history ECOG_mean ECOG_last ECOG_delta
+pulse weight_change quality_first quality_last recent_surgery prior_timing recent_radiation""".split()
+
+
+def cindex(time, event, risk):
+    i, j = np.where(
+        (event[:, None] == 1)
+        & ((time[:, None] < time) | ((time[:, None] == time) & (event == 0)))
+    )
+    if not len(i):
+        raise ValueError("No comparable pairs")
+    return (risk[i] > risk[j]).mean() + 0.5 * (risk[i] == risk[j]).mean()
+
+
+def score(y, risk):
+    return np.mean(
+        [
+            cindex(g.PROGRESSDAY.to_numpy(), g.PROGRESS.to_numpy(), risk[idx])
+            for idx in y.groupby("STUDYTYPE").indices.values()
+            for g in [y.iloc[idx]]
+        ]
+    )
+
+
+# %%
+def fit_linear(a, t, e, penalty, pairwise=False):
+    # Fit winsorization, median imputation and scaling on this fold only.
+    lo, hi = a.quantile(0.01), a.quantile(0.99)
+    lo, hi = lo.where(lo < hi, a.min()), hi.where(lo < hi, a.max())
+    med = a.median().fillna(0)
+    z = a.clip(lo, hi, axis=1).fillna(med)
+    scale = z.std().clip(lower=0.1)
+    if pairwise:
+        # Shrink measurements sensitive to follow-up schedules more strongly.
+        scale.loc[
+            [
+                "pulse",
+                "quality_first",
+                "quality_last",
+                "ECOG_delta",
+                "ECOG_mean",
+                "weight_change",
+            ]
+        ] *= 1.6
+    order = np.argsort(-t)
+    x = ((z - z.mean()) / scale).to_numpy()[order]
+    # Breslow ties: all events on a day share the full risk set.
+    ends = np.searchsorted(-t[order], -t[order], side="right") - 1
+    events = e[order]
+    weights = np.bincount(ends, weights=events, minlength=len(t))
+
+    def objective(beta):
+        eta = x @ beta
+        hazard = np.exp(eta.clip(-500, 500))
+        sums = hazard.cumsum()
+        loss = weights @ np.log(sums) - events @ eta
+        grad = hazard * (weights / sums)[::-1].cumsum()[::-1] - events
+        return loss + 0.5 * penalty * (beta @ beta), x.T @ grad + penalty * beta
+
+    if pairwise:
+        # Pairwise logistic surrogate for Harrell concordance, ties as in the metric.
+        ts = t[order]
+        i, j = np.where(
+            (events[:, None] == 1)
+            & ((ts[:, None] < ts) | ((ts[:, None] == ts) & (events == 0)))
+        )
+
+        def ranking(beta):
+            risk = x @ beta
+            margin = risk[j] - risk[i]
+            w = expit(margin) / len(i)
+            g = np.bincount(j, weights=w, minlength=len(x)) - np.bincount(
+                i, weights=w, minlength=len(x)
+            )
+            return np.logaddexp(0, margin).mean() + 0.5 * penalty * (
+                beta @ beta
+            ), x.T @ g + penalty * beta
+
+    fit = minimize(
+        ranking if pairwise else objective,
+        np.zeros(x.shape[1]),
+        jac=True,
+        method="L-BFGS-B",
+    )
+    if not fit.success:
+        raise RuntimeError(fit.message)
+    return (lo, hi, med, z.mean(), scale, fit.x)
+
+
+def models(a, t, e, seed):
+    core = [c for c in CORE if c in a]
+    out = {}
+    clinical = [c for c in CLINICAL if c in a]
+    out["clinical"] = fit_linear(a[clinical], t, e, 180)
+    # Remove rare codes inside each training fold.
+    keep = [
+        c
+        for c in a
+        if c in core
+        or c in clinical
+        or (a[c].notna().sum() >= 35 and a[c].value_counts().max() <= a[c].count() - 25)
+    ]
+    out["wide"] = fit_linear(a[keep], t, e, 1200)
+    out["ranking"] = fit_linear(a[STABLE], t, e, 0.09, pairwise=True)
+    duration = t - 99
+    signed = np.where(e == 1, duration, -duration)
+    model = CatBoostRegressor(
+        loss_function="Cox",
+        iterations=180,
+        depth=4,
+        learning_rate=0.035,
+        l2_leaf_reg=6,
+        random_seed=seed,
+        thread_count=3,
+        verbose=False,
+        allow_writing_files=False,
+    )
+    out["compact"] = model.fit(a[clinical], signed)
+    return out
+
+
+def predict(bundle, frame, study):
+    raw = pd.DataFrame(index=frame.index)
+    for name in ["clinical", "wide", "ranking"]:
+        lo, hi, med, mean, scale, beta = bundle[name]
+        b = frame.reindex(columns=lo.index, fill_value=0)
+        raw[name] = (
+            (b.clip(lo, hi, axis=1).fillna(med) - mean) / scale
+        ).to_numpy() @ beta
+    model = bundle["compact"]
+    raw["compact"] = model.predict(
+        frame.reindex(columns=model.feature_names_, fill_value=0),
+        prediction_type="RawFormulaVal",
+    )
+    ranked = raw.groupby(study).rank(pct=True)
+    ranked["blend"] = ranked.mean(axis=1)
+    return ranked
+
+
+# %%
+def run(root, output, seeds=SEEDS, save_models=False):
+    bundles = []
+    y, x = features(root, "train")
+    test, xt = features(root, "test")
+    xt = xt.reindex(columns=x.columns, fill_value=0)
+    t, e = y.PROGRESSDAY.to_numpy(), y.PROGRESS.to_numpy()
+    assert (t > 99).all() and set(e) == {0, 1}
+    print("Training:", x.shape, "Test:", xt.shape)
+    oofs, preds, records = [], [], []
+    for seed in seeds:
+        folds = StratifiedKFold(5, shuffle=True, random_state=seed)
+        oof = pd.DataFrame(index=x.index)
+        for fold, (tr, va) in enumerate(folds.split(x, e)):
+            bundle = models(x.iloc[tr], t[tr], e[tr], seed + fold)
+            if save_models:
+                bundles.append(bundle)
+            valid = predict(bundle, x.iloc[va], y.STUDYTYPE.iloc[va])
+            unseen = predict(bundle, xt, test.STUDYTYPE)
+            oof.loc[valid.index, valid.columns] = valid
+            preds.append(unseen)
+            row = {c: score(y.iloc[va], valid[c].to_numpy()) for c in valid}
+            records.append(dict(seed=seed, fold=fold, **row))
+            print(
+                seed, fold, {k: round(float(v), 4) for k, v in row.items()}, flush=True
+            )
+        oofs.append(oof)
+    oof = sum(oofs) / len(oofs)
+    pred = sum(preds) / len(preds)
+    print("Pooled OOF:", {c: round(float(score(y, oof[c].to_numpy())), 5) for c in oof})
+    output.mkdir(exist_ok=True, parents=True)
+    if not np.isfinite(oof.to_numpy()).all():
+        raise ValueError("Invalid OOF scores")
+    if save_models:
+        joblib.dump(bundles, output / "models.joblib", compress=3)
+        oof.to_csv(output / "oof.csv")
+    pd.DataFrame(records).to_csv(output / "folds.csv", index=False)
+    sub = read(root, "sample_submission")
+    assert sub[ID].is_unique and set(sub[ID]) == set(test.index)
+    sub["prediction"] = sub[ID].map(pred.blend)
+    assert np.isfinite(sub.prediction).all()
+    sub[[ID, "prediction"]].to_csv(output / "submission.csv", index=False)
+
+
+# %%
+if __name__ == "__main__":
+    kaggle = Path("/kaggle/input")
+    with threadpool_limits(limits=1, user_api="blas"):
+        if kaggle.exists():
+            root = next(
+                p.parent
+                for p in kaggle.rglob("train.csv")
+                if (p.parent / "train/ECOG.csv").exists()
+            )
+            run(root, Path("/kaggle/working"))
+        else:
+            run(Path("data"), Path("versions/V2/outputs"), save_models=True)

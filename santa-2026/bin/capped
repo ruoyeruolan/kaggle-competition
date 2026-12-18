@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Run a command in its own memory-capped systemd scope so an OOM kills only this job, not the tmux session.
+# Usage: bin/capped <MemoryMax e.g. 4G> <command> [args...]
+set -euo pipefail
+if [[ $# -lt 2 ]]; then echo "usage: bin/capped <MemoryMax> <command...>" >&2; exit 2; fi
+mem="$1"; shift
+# All capped jobs share santa2026.slice, whose runtime MemoryMax bounds their combined use.
+exec systemd-run --user --scope --quiet --slice=santa2026 -p MemoryMax="$mem" -p MemorySwapMax=0 -- "$@"

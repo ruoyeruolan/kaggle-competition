@@ -1,0 +1,11 @@
+[
+  {
+    "ref": 60049655,
+    "fileName": "submission.csv",
+    "date": "2026-12-18T07:28:26.707000",
+    "description": "V1 baseline - Ridge Cox and CatBoost Cox - OOF 0.64817",
+    "status": "SubmissionStatus.COMPLETE",
+    "publicScore": "0.69",
+    "privateScore": ""
+  }
+]

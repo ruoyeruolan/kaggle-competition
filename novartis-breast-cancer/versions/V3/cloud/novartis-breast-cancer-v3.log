@@ -1,0 +1,34 @@
+[{"stream_name":"stderr","time":8.880287531,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":8.880450007,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":8.880459261,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":8.880463778,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stderr","time":9.663766762,"data":"0.00s - Debugger warning: It seems that frozen modules are being used, which may\n"}
+,{"stream_name":"stderr","time":9.663819835,"data":"0.00s - make the debugger miss breakpoints. Please pass -Xfrozen_modules=off\n"}
+,{"stream_name":"stderr","time":9.663825502,"data":"0.00s - to python to disable frozen modules.\n"}
+,{"stream_name":"stderr","time":9.663837365,"data":"0.00s - Note: Debugging will proceed. Set PYDEVD_DISABLE_FILE_VALIDATION=1 to disable this validation.\n"}
+,{"stream_name":"stdout","time":16.18281978,"data":"Training: (1146, 444) Test: (6, 444)\n"}
+,{"stream_name":"stdout","time":18.252983656,"data":"42 0 {'clinical': 0.6474, 'wide': 0.6255, 'ranking': 0.6558, 'balanced': 0.6578, 'static': 0.6508, 'no_prior': 0.6149, 'compact': 0.6308, 'tree': 0.626, 'base': 0.6509, 'blend': 0.6511}\n"}
+,{"stream_name":"stdout","time":20.442379417,"data":"42 1 {'clinical': 0.6091, 'wide': 0.6082, 'ranking': 0.6106, 'balanced': 0.6074, 'static': 0.5942, 'no_prior': 0.5974, 'compact': 0.6037, 'tree': 0.6199, 'base': 0.6132, 'blend': 0.6179}\n"}
+,{"stream_name":"stdout","time":22.563221603,"data":"42 2 {'clinical': 0.6826, 'wide': 0.6641, 'ranking': 0.6659, 'balanced': 0.668, 'static': 0.6634, 'no_prior': 0.6674, 'compact': 0.6766, 'tree': 0.6807, 'base': 0.6872, 'blend': 0.6881}\n"}
+,{"stream_name":"stdout","time":24.704462374,"data":"42 3 {'clinical': 0.6262, 'wide': 0.6141, 'ranking': 0.6152, 'balanced': 0.6139, 'static': 0.628, 'no_prior': 0.6063, 'compact': 0.6186, 'tree': 0.6209, 'base': 0.6242, 'blend': 0.6227}\n"}
+,{"stream_name":"stdout","time":26.821837948,"data":"42 4 {'clinical': 0.6283, 'wide': 0.6286, 'ranking': 0.6468, 'balanced': 0.6465, 'static': 0.6276, 'no_prior': 0.6176, 'compact': 0.6305, 'tree': 0.6268, 'base': 0.6441, 'blend': 0.6443}\n"}
+,{"stream_name":"stdout","time":28.867846172,"data":"137 0 {'clinical': 0.6354, 'wide': 0.6231, 'ranking': 0.6358, 'balanced': 0.6329, 'static': 0.6242, 'no_prior': 0.6048, 'compact': 0.6318, 'tree': 0.6233, 'base': 0.6403, 'blend': 0.6386}\n"}
+,{"stream_name":"stdout","time":30.993636318,"data":"137 1 {'clinical': 0.6881, 'wide': 0.6614, 'ranking': 0.676, 'balanced': 0.6751, 'static': 0.6759, 'no_prior': 0.6587, 'compact': 0.684, 'tree': 0.6896, 'base': 0.6935, 'blend': 0.6965}\n"}
+,{"stream_name":"stdout","time":33.200259488,"data":"137 2 {'clinical': 0.6112, 'wide': 0.5963, 'ranking': 0.6044, 'balanced': 0.6052, 'static': 0.5913, 'no_prior': 0.6011, 'compact': 0.6044, 'tree': 0.5917, 'base': 0.6122, 'blend': 0.6095}\n"}
+,{"stream_name":"stdout","time":35.376778171,"data":"137 3 {'clinical': 0.6626, 'wide': 0.6414, 'ranking': 0.6637, 'balanced': 0.664, 'static': 0.6726, 'no_prior': 0.6456, 'compact': 0.6492, 'tree': 0.6571, 'base': 0.6673, 'blend': 0.6665}\n"}
+,{"stream_name":"stdout","time":37.53262101,"data":"137 4 {'clinical': 0.6318, 'wide': 0.6229, 'ranking': 0.6365, 'balanced': 0.6355, 'static': 0.6144, 'no_prior': 0.6192, 'compact': 0.6202, 'tree': 0.6179, 'base': 0.6374, 'blend': 0.6353}\n"}
+,{"stream_name":"stdout","time":39.651207498,"data":"2027 0 {'clinical': 0.6746, 'wide': 0.6514, 'ranking': 0.6788, 'balanced': 0.6748, 'static': 0.6556, 'no_prior': 0.6631, 'compact': 0.6522, 'tree': 0.6501, 'base': 0.6769, 'blend': 0.6745}\n"}
+,{"stream_name":"stdout","time":41.882859491,"data":"2027 1 {'clinical': 0.6281, 'wide': 0.6097, 'ranking': 0.6181, 'balanced': 0.6189, 'static': 0.6269, 'no_prior': 0.6159, 'compact': 0.5923, 'tree': 0.5918, 'base': 0.6162, 'blend': 0.6135}\n"}
+,{"stream_name":"stdout","time":44.014721315,"data":"2027 2 {'clinical': 0.6489, 'wide': 0.6465, 'ranking': 0.6418, 'balanced': 0.6406, 'static': 0.6448, 'no_prior': 0.6239, 'compact': 0.655, 'tree': 0.65, 'base': 0.6599, 'blend': 0.6603}\n"}
+,{"stream_name":"stdout","time":46.156002916,"data":"2027 3 {'clinical': 0.6027, 'wide': 0.5946, 'ranking': 0.5927, 'balanced': 0.5967, 'static': 0.5909, 'no_prior': 0.5658, 'compact': 0.5942, 'tree': 0.5949, 'base': 0.6003, 'blend': 0.6006}\n"}
+,{"stream_name":"stdout","time":48.396011775,"data":"2027 4 {'clinical': 0.6653, 'wide': 0.658, 'ranking': 0.695, 'balanced': 0.6914, 'static': 0.6549, 'no_prior': 0.6525, 'compact': 0.6704, 'tree': 0.6691, 'base': 0.6859, 'blend': 0.6885}\n"}
+,{"stream_name":"stdout","time":48.684771744,"data":"Pooled OOF: {'clinical': 0.64451, 'wide': 0.63272, 'ranking': 0.6436, 'balanced': 0.64302, 'static': 0.63627, 'no_prior': 0.62602, 'compact': 0.63969, 'tree': 0.63869, 'base': 0.64843, 'blend': 0.64877}\n"}
+,{"stream_name":"stderr","time":52.456298435,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":52.45636863,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":52.641039685,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":52.641071041000004,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":53.579275269,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to notebook\n"}
+,{"stream_name":"stderr","time":53.673413757,"data":"[NbConvertApp] Writing 31122 bytes to __notebook__.ipynb\n"}
+,{"stream_name":"stderr","time":56.987942524,"data":"[NbConvertApp] Converting notebook __notebook__.ipynb to html\n"}
+,{"stream_name":"stderr","time":57.724081633,"data":"[NbConvertApp] Writing 387261 bytes to __results__.html\n"}
+]

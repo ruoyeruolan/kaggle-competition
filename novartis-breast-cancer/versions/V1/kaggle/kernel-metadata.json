@@ -1,0 +1,8 @@
+{
+ "id":"ryrlwakala/novartis-breast-cancer-v1-baseline",
+ "title":"Novartis Breast Cancer V1 Baseline",
+ "code_file":"novartis.ipynb",
+ "language":"python","kernel_type":"notebook",
+ "is_private":true,"enable_gpu":false,"enable_internet":false,
+ "dataset_sources":[],"competition_sources":["novartis-breastcancer"],"kernel_sources":[]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "ryrlwakala/novartis-breast-cancer-v4",
+  "title": "Novartis Breast Cancer V4",
+  "code_file": "novartis_v4.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [
+    "ryrlwakala/novartis-v4-offline-wheels"
+  ],
+  "competition_sources": [
+    "novartis-breastcancer"
+  ],
+  "kernel_sources": []
+}
