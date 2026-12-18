@@ -1,37 +1,38 @@
-# Novartis 乳腺癌进展风险预测
+# Novartis breast cancer progression risk
 
-用治疗第 99 天及之前的病史和随访记录预测后续进展风险。分数越高，表示模型认为患者在同一研究人群中越可能提前进展。输出是相对排名，无法解释为某个时间点的发病概率。仅用于竞赛研究。
+The model uses medical history and follow-up records through treatment day 99 to rank patients within each study population. Higher scores indicate earlier predicted progression. Scores represent relative ranks and cannot estimate the probability of progression by a given date. This project is for competition research only.
 
-## 在 Kaggle 运行
+## Running on Kaggle
 
-从比赛页面新建 Notebook，导入 `novartis.ipynb`，确认已挂载官方比赛数据，关闭 Internet，选择 CPU，保存并运行全部单元格。成功后通过比赛页面提交 Notebook 版本。它会在隐藏测试集上重新训练和预测，写出 `/kaggle/working/submission.csv`。本地 CSV 只有 6 名合成患者，仅用于格式检查。
+Import [the archived notebook](kaggle/novartis.ipynb) into a CPU notebook on the competition page. Attach the official data, disable internet access, save and run all cells, then submit the completed version. Kaggle reruns training and inference on hidden test data and writes `/kaggle/working/submission.csv`. The six synthetic local test patients serve only to check formatting.
 
-## 本地复现
+## Local reproduction
 
-项目已有环境时，直接运行最后两条命令。全新环境使用 Python 3.12，比赛文件解压在 data/ 下。
+Run these commands from the repository root. V1 reads and writes relative to its working directory. The link below makes the extracted Novartis data available without copying it. Skip that step if V1 already has a data directory.
 
 ```bash
-uv venv --python 3.12
-uv pip install -r requirements.txt
-.venv/bin/python train.py
-.venv/bin/python check.py
+uv sync --locked
+cd novartis-breast-cancer/versions/V1
+ln -s ../../data data
+uv run --locked python train.py
+uv run --locked python check.py
 ```
 
-修改 train.py 后运行 `.venv/bin/python notebook.py` 同步生成 Notebook。check.py 会验证样本和预测格式、评分边界条件及模型重载结果。若环境已安装 lifelines，还会逐项核对 C-index。
+After editing `train.py`, run `uv run --locked python notebook.py` to generate a local notebook. The checks cover sample alignment, prediction format, scoring edge cases, model reloads and agreement with lifelines.
 
-## 方法与结果
+## Methods and results
 
-按 PROGRESS 分层，随机种子为 42、137、2027，每轮五折。用第 99 天起算的剩余时间和删失标记建模。病史、转移、既往治疗距今时间、体能、体重、问卷等组成临床特征集。宽表模型还纳入筛选后的用药和不良事件编码等。仅用训练折估计低频筛选、截尾、中位数和标准化参数。排除患者 ID、研究类型和临床试验中固定缺失的两个心电图字段。
+We stratify by `PROGRESS` and repeat five-fold cross-validation with seeds 42, 137 and 2027. The models use remaining time from day 99 and censoring status. Clinical features cover medical history, metastases, time since prior treatment, performance status, weight and questionnaires. The wide model also uses selected medication and adverse event codes. Only training folds determine rare-category filters, clipping thresholds, medians and scaling parameters. We exclude patient ID, study type and two ECG fields consistently missing in the clinical trial.
 
-每折在每种研究类型内部独立计算风险百分位，再加权并对各折模型取平均。验证时每位患者只使用未见过该患者的三组模型，测试时使用全部十五组。
+Each fold ranks risks within study type before blending. Each validation patient receives predictions from the three ensembles that held them out. Test predictions average all 15 ensembles.
 
-| 模型 | 权重 | 合并折外 C-index |
-|---|---:|---:|
-| 临床特征 Ridge Cox | 50% | 0.64451 |
-| 宽表 Ridge Cox | 25% | 0.63263 |
-| 临床特征 CatBoost Cox | 25% | 0.63969 |
-| 融合 | 100% | 0.64817 |
+| Model | Weight | Pooled out-of-fold C-index |
+| --- | ---: | ---: |
+| Clinical ridge Cox | 50% | 0.64451 |
+| Wide ridge Cox | 25% | 0.63263 |
+| Clinical CatBoost Cox | 25% | 0.63969 |
+| Ensemble | 100% | 0.64817 |
 
-15 个验证折的平均分为 0.64620，折间标准差为 0.02920。合并折外分数先对每人三轮预测取平均，再对全体训练患者评分。特征和融合权重参考了本批数据的探索与验证结果，因此分数可能偏乐观。训练患者均来自观察性研究，无法在本地评估占官方得分一半的临床试验人群。
+The 15 folds averaged 0.64620 with a standard deviation of 0.02920. The pooled score averages each patient's three predictions before scoring all patients together. Feature and weight selection used these data, so scores may be optimistic. All training patients came from observational studies. We could not evaluate the clinical trial population locally, although it accounts for half the official score.
 
-本地 outputs/ 包含 models.joblib（15 组模型和预处理参数）、folds.csv（逐折指标）、oof.csv（逐患者折外排名）及 submission.csv。仅加载自己训练的可信 joblib 文件。数据与本地输出均已加入 Git 忽略列表。
+The local `outputs/` directory contains `models.joblib` with 15 model and preprocessing bundles, `folds.csv` with fold scores, `oof.csv` with patient ranks and `submission.csv`. Only load trusted models you trained yourself. Git ignores the data and local outputs.

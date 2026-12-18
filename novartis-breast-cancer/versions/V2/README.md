@@ -1,36 +1,40 @@
-# V2 候选模型
+# V2 candidate ensemble
 
-Kaggle 公开榜目标为 **C-index ≥ 0.71**。V1 公开分为 0.69。V2 未提交，当前保留 V1 为基准。禁止将本地增量直接换算为公开榜成绩。后续按本地表现筛选和冻结代码后再评估公开分，避免根据每次榜分反推权重。
+The public leaderboard target was **C-index ≥ 0.71**. V1 scored 0.69 and remained the baseline during this experiment. V2 was never submitted. Local gains cannot predict leaderboard gains directly. We selected candidates locally and froze the code before evaluating public scores to avoid tuning weights against leaderboard feedback.
 
-## 模型
+## Model
 
-在两个正则化 Cox 模型和 CatBoost Cox 之外加入成对逻辑回归，四路按研究类型分别计算百分位并等权平均。排序模型仅使用能确定先后顺序的患者对。它采用精简的特征集，对依赖随访安排的变量加大正则化，问卷汇总允许部分量表缺失。V2 还支持只有列头的既往治疗表。
+V2 adds pairwise logistic regression to two regularized Cox models and CatBoost Cox. Each model ranks patients within study type. The ensemble averages the four percentile ranks equally.
 
-## 选择依据
+The ranker uses only patient pairs with a known event order. It uses a compact feature set and stronger regularization for variables that depend on follow-up schedules. Questionnaire summaries tolerate missing scales. The V2 reader also handles a prior treatment table containing only column headers.
 
-| 候选 | 3 次五折合并折外分 | 9 组留出均值 |
-|---|---:|---:|
+## Model selection
+
+| Candidate | Pooled out-of-fold C-index over three five-fold runs | Mean across nine held-out groups |
+| --- | ---: | ---: |
 | V1 | 0.64817 | 0.62874 |
-| 精简特征替换宽表并增加成对排序 | 0.64599 | 0.62689 |
-| V1 增加临床特征成对排序 | 0.64829 | 0.62826 |
-| V2 保留宽表并对成对排序单独选特征和正则化 | 0.64843 | 0.62986 |
+| Replace wide features with compact features and add pairwise ranking | 0.64599 | 0.62689 |
+| Add clinical pairwise ranking to V1 | 0.64829 | 0.62826 |
+| V2 with wide features and separate feature selection and regularization for the ranker | 0.64843 | 0.62986 |
 
-以上是探索性结果。分组数据也参与候选选择。V2 与 V1 的合并折外差为 +0.00026。固定两版折外预测，按患者配对抽样 2000 次，95% 百分位区间为 [−0.00256, +0.00279]。该区间没有涵盖重训和模型选择的不确定性。
+These results are exploratory because group scores informed candidate selection. V2 improved the pooled C-index by 0.00026 over V1. With predictions held fixed, 2,000 paired patient bootstrap samples gave a 95% percentile interval of [−0.00256, +0.00279]. This interval excludes uncertainty from retraining and model selection.
 
-每次从训练集完整排除一个人群，用剩余患者训练两个种子，对留出人群预测。九组包括两个年龄段、治疗方案、既往用药、初诊分期、两类问卷覆盖度、体能和一个组合分组。各组有重叠，均值仅供比较。组合分组取首次 ECOG 为 0、年龄小于 60 岁且 THERAPY2 为 1 的 310 人，属于人为构造的压力测试，不能代表临床试验入组标准。该组提高 0.00716，两个年龄组分别下降 0.00185 和 0.00122。所有训练患者仍来自观察性研究。
+For each group, we excluded all members, trained on the remaining patients with two seeds and predicted the held-out group. The nine overlapping groups cover two age ranges, treatment regimen, prior medication, stage at diagnosis, two questionnaire coverage measures, performance status and a composite group. Their mean serves only as a comparison.
 
-另用固定折模型，在验证时清空六种组合的辅助表，重新构建特征。V2 在四种情况下略高，缺问卷及缺全部动态表时略低。去掉既往治疗记录影响最大，V2 降至 0.62206。此项比较中 V1 的原始读取函数无法解析只有表头的既往治疗表，故两版共用 V2 读取函数，保留各自的特征选择和模型。未修改 V1 文件。
+The composite stress test included 310 patients with initial ECOG 0, age under 60 and `THERAPY2 = 1`. These criteria do not represent trial eligibility. The composite score rose by 0.00716 while the two age group scores fell by 0.00185 and 0.00122. All training patients came from observational studies.
 
-## 在项目根目录复现
+We also emptied six combinations of auxiliary tables in validation inputs, rebuilt features and reused the fitted fold models. V2 performed slightly better in four scenarios and slightly worse when questionnaires or all dynamic tables were missing. Removing prior treatment records caused the largest drop, to 0.62206. Both versions used the V2 reader for this comparison because V1 could not parse a header-only prior treatment table. Each retained its original feature selection and models. The V1 code stayed unchanged.
 
-使用项目已有 Python 3.12 环境和 data/。仅加载可信的本地模型文件。
+## Local reproduction
+
+Run from `novartis-breast-cancer/` with the shared Python 3.12 environment and extracted data in `data/`. Load only trusted local models.
 
 ```bash
-.venv/bin/python versions/V2/train.py
-.venv/bin/python versions/V2/check.py
-.venv/bin/python versions/V2/validate.py
-.venv/bin/python versions/V2/stress.py
-.venv/bin/python versions/V2/notebook.py
+uv run --locked python versions/V2/train.py
+uv run --locked python versions/V2/check.py
+uv run --locked python versions/V2/validate.py
+uv run --locked python versions/V2/stress.py
+uv run --locked python versions/V2/notebook.py
 ```
 
-训练结果在 outputs/ 下。groups.csv 为各组表现，stress.csv 为缺失测试，paired_ci.txt 为配对区间。novartis_v2.ipynb 可在 Kaggle 关闭网络、挂载比赛数据后独立执行。本地 submission.csv 只含合成占位样本。
+Under `outputs/`, see `groups.csv` for group scores, `stress.csv` for missing-data tests and `paired_ci.txt` for paired intervals. Run [the notebook](novartis_v2.ipynb) on Kaggle with competition data attached and internet disabled. The local `submission.csv` contains only synthetic placeholders.

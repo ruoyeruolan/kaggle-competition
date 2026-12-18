@@ -1,46 +1,46 @@
-# V3 跨人群验证候选
+# V3 validation across patient groups
 
-公开榜目标仍为 0.71+。只用观察性研究训练，未使用公开榜选择模型或融合权重。V1 和 V2 归档未改动。
+The public leaderboard target was 0.71 or higher. We trained only on observational data and chose models and weights without leaderboard feedback. V1 and V2 remained unchanged during this experiment.
 
-## 训练与推理
+## Training and inference
 
-* 保留 V2 的四个模型，按研究类型在组内计算风险百分位，合计贡献 70%。新增 CatBoost Cox 占 20%，分组加权成对排序占 10%。权重在本地探索后选定。
-* 既往治疗按单次记录计算持续时间和停药距基线的时间。对疗程长度取对数，对近期结束或因进展停止的短疗程作指数衰减。6 条负时长不参与时长计算，其他可用字段保留。记录间可能重叠，汇总值不解释为治疗总天数。
-* 新排序模型的损失一半基于所有可比较患者对，四分之一平衡三个年龄段内的比较，四分之一平衡 THERAPY2 的两类人群内部比较。少于 100 对的组跳过，最终重新归一化。这样减少大组支配损失的影响。
-* 若同一研究类型完全没有既往药物记录，则用不依赖既往治疗表的 Cox 模型和主模型各占一半。否则，若该研究类型的主要随访特征全部为空，则改用静态特征模型与主模型各占一半。数据中没有记录和实际未接受治疗可能混淆。单个患者缺失不会触发整组切换。
+- The four V2 models contribute 70% through within-study percentile ranks. A new CatBoost Cox model contributes 20% and a group-balanced pairwise ranker contributes 10%. Local experiments informed these weights.
+- For each prior treatment record, we compute duration and time from discontinuation to baseline. Features include log duration and exponential decay terms for short courses that ended recently or stopped because of progression. We exclude six negative durations while retaining other usable fields. Records may overlap, so summed durations can overstate total treatment days.
+- Half the ranking loss uses all comparable pairs. A quarter balances comparisons within three age bands. The remaining quarter balances comparisons within the two `THERAPY2` groups. We skip groups with fewer than 100 pairs and renormalize weights to limit the influence of large groups.
+- When a study type has no prior medication records, we average the main ensemble with a Cox model that omits treatment history. Otherwise, if all key follow-up features are missing for that study type, we average the ensemble with a static model. Missing records can be hard to distinguish from no treatment. An individual patient's missing data cannot trigger a group fallback.
 
-## 复现
+## Local reproduction
 
-在项目根目录运行，使用现有 Python 3.12 环境。仅加载自己生成的模型文件。
+Run from `novartis-breast-cancer/` with the shared Python 3.12 environment. Only load models you generated yourself.
 
 ```bash
-.venv/bin/python versions/V3/train.py
-.venv/bin/python versions/V3/check.py
-.venv/bin/python versions/V3/validate.py
-.venv/bin/python versions/V3/stress.py
-.venv/bin/python versions/V3/notebook.py
+uv run --locked python versions/V3/train.py
+uv run --locked python versions/V3/check.py
+uv run --locked python versions/V3/validate.py
+uv run --locked python versions/V3/stress.py
+uv run --locked python versions/V3/notebook.py
 ```
 
-在 Kaggle 运行 novartis_v3.ipynb 时挂载官方比赛数据并关闭网络。outputs/submission.csv 是公开占位样本的格式检查文件。
+Run [the notebook](novartis_v3.ipynb) on Kaggle with the official data attached and internet disabled. The local `outputs/submission.csv` checks formatting against public placeholders.
 
-## 验证设计
+## Validation design
 
-与 V2 使用相同的三次五折划分。outputs/oof.csv 的 base 列复现 V2，blend 列为最终 V3。固定两版折外预测按患者配对重采样 2000 次，区间未计入重训、调参和模型选择的不确定性。
+V3 reuses V2's three five-fold splits. In `outputs/oof.csv`, `base` reproduces V2 and `blend` gives V3 predictions. We resampled patients in pairs across the two sets of fixed predictions 2,000 times. The interval excludes uncertainty from retraining, tuning and model selection.
 
-outputs/groups.csv 中每行将整个人群留出，在其余患者上以两个种子重新拟合。原 9 组参与探索，新加 6 组在方案固定后评估，各组患者可重叠。trial_proxy 仅为首次 ECOG 为 0、年龄低于 60 岁且 THERAPY2 为 1 的观察性患者。所有组均无法替代真实临床试验验证。
+Each row of `outputs/groups.csv` represents a group held out in full while we refit on remaining patients with two seeds. The original nine groups informed development. We evaluated six more after fixing the design. Groups may overlap. The `trial_proxy` group includes observational patients with initial ECOG 0, age under 60 and `THERAPY2 = 1`. None of these groups replaces actual trial validation.
 
-outputs/stress.csv 中只修改验证输入的临时副本，使用保存的各折模型重新生成折外预测。partial_history 对约 40% 患者移除全部既往治疗表记录，partial_visits 以 40% 概率独立删除每条随访记录。两者使用固定随机种子，未覆盖所有可能缺失机制。
+For `outputs/stress.csv`, we altered temporary copies of validation inputs and regenerated predictions with saved fold models. With fixed seeds, `partial_history` removes all prior treatment records for about 40% of patients and `partial_visits` independently drops each visit with 40% probability. These scenarios cover only some missing-data mechanisms.
 
-## 实验结果
+## Results
 
-直接向线性模型加入大量疗程特征的候选在原 9 组均值为 0.62815，低于 V2 的 0.62986。精简病史加入排序模型后，年轻组改善但总体折外分降至 0.64668。最终采用保留 V2 主体、限制新增模型权重的组合。
+Adding many duration features directly to linear models yielded 0.62815 across the original nine groups, below V2's 0.62986. Adding compact history features to the ranker helped younger patients but lowered the pooled score to 0.64668. We retained the V2 core and limited the weights of new models.
 
 | C-index | V2 | V3 |
-|---|---:|---:|
-| 合并折外 | 0.64843 | 0.64877 |
-| 原有 9 组均值 | 0.62986 | 0.63126 |
-| 新增 6 组均值 | 0.61562 | 0.61583 |
-| 既往治疗表全部为空 | 0.62206 | 0.62703 |
-| 70 岁及以上且 THERAPY2 为 1 | 0.65328 | 0.64744 |
+| --- | ---: | ---: |
+| Pooled out-of-fold | 0.64843 | 0.64877 |
+| Original nine groups, mean | 0.62986 | 0.63126 |
+| Six additional groups, mean | 0.61562 | 0.61583 |
+| Empty prior treatment table | 0.62206 | 0.62703 |
+| Age 70 or older with THERAPY2 = 1 | 0.65328 | 0.64744 |
 
-15 组中 9 组改善，9 种缺失情景中 5 种改善。合并折外增量 +0.00033，配对 Bootstrap 95% 区间为 [−0.00203, 0.00262]。保留为实验候选，尚未提交或确认跨研究收益。
+V3 improved in 9 of 15 groups and 5 of 9 missing-data scenarios. The pooled gain was +0.00033 with a paired bootstrap 95% interval of [−0.00203, 0.00262]. At this stage V3 was an unsubmitted candidate with uncertain cross-study benefits. The [later submission](cloud/score.json) scored 0.70.
