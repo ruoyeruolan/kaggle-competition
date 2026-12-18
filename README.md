@@ -44,10 +44,10 @@ The model uses records through treatment day 99. The checks cover features, scor
 
 ## Shared Python environment
 
-Santa 2026 and Novartis V3 share the root `.venv`. uv reads Python 3.12.14 from [.python-version](.python-version) and installs dependencies from [uv.lock](uv.lock). From either project directory, `uv run --locked python` finds the root [pyproject.toml](pyproject.toml). Select the root `.venv/bin/python` in your editor.
+Santa 2026, Novartis V3, V4 and the optional TabPFN experiment share the root `.venv`. uv reads Python 3.12.14 from [.python-version](.python-version) and installs dependencies from [uv.lock](uv.lock). From either project directory, `uv run --locked python` finds the root [pyproject.toml](pyproject.toml). Select the root `.venv/bin/python` in your editor.
 
 Use `uv add PACKAGE` or `uv remove PACKAGE` at the repository root. Commit both `pyproject.toml` and `uv.lock`. Run `uv sync --locked` after pulling dependency changes.
 
-[Novartis V4](novartis-breast-cancer/versions/V4/README.md#local-reproduction) uses isolated environments. V3 pins scikit-learn 1.10.0, V4 uses 1.9.1 for survival forests, and the optional TabPFN experiment uses 1.6.1.
+[Novartis V4](novartis-breast-cancer/versions/V4/README.md#local-reproduction) uses scikit-survival 0.28.0 with scikit-learn 1.9.1. TabPFN 10.5.0 runs with the same NumPy and pandas versions as V3. The shared installation includes PyTorch and can download several gigabytes of GPU libraries on Linux. Only the optional TabPFN script requires a CUDA device and local model weights.
 
 The repository excludes competition data, virtual environments, build artifacts, Novartis `outputs/` directories and the V4 offline dependency archive. Some historical instructions and checksums refer to those local files.

@@ -12,7 +12,7 @@ import torch
 import hashlib
 
 here = Path(__file__).resolve().parent
-checkpoint = here / ".venv/tabpfn-v2-classifier.ckpt"
+checkpoint = here / "outputs/tabpfn-v2-classifier.ckpt"
 assert (
     hashlib.sha256(checkpoint.read_bytes()).hexdigest()
     == "f65a35685aeef42e31b796d9bfa34e68d6fc780bc98e7bff7763802964cf435f"
@@ -37,7 +37,7 @@ if os.getenv("HOLDOUT"):
                     device="cuda",
                     model_path=checkpoint,
                     random_state=seed,
-                    n_jobs=1,
+                    n_preprocessing_jobs=1,
                 )
                 clf.fit(d.iloc[idx].values, (t[idx] <= day) & (e[idx] == 1))
                 predictions.append(
@@ -63,7 +63,7 @@ for seed in [42, 137, 2027]:
                 device="cuda",
                 model_path=checkpoint,
                 random_state=seed + k,
-                n_jobs=1,
+                n_preprocessing_jobs=1,
             )
             clf.fit(d.iloc[idx].values, (t[idx] <= day) & (e[idx] == 1))
             pred = clf.predict_proba(d.iloc[va].values)[:, 1]
